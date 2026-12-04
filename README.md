@@ -54,6 +54,8 @@ ilovepdf_local/
 ├── index.html                  # Markup principale della web app
 ├── css/
 │   └── styles.css              # Stili personalizzati (miniature, chip, scrollbar, animazioni)
+├── images/   
+│   └── ilovepdf-local.ico      # Logo
 └── js/
     ├── config.js               # Configurazione Tailwind, LIB_CONFIG, costanti e catalogo strumenti
     ├── state.js                # Stato globale dell'applicazione e helper DOM
@@ -75,9 +77,7 @@ ilovepdf_local/
         ├── navigation.js       # Cambio viste, griglia strumenti e opzioni dinamiche
         ├── loader.js           # Caricamento file, drag & drop e gestione password
         ├── thumbnails.js       # Miniature lazy-loaded e selezione pagine
-        └── result.js           # Schermata risultato, anteprime e copia negli appunti
-├── images/   
-      └── ilovepdf-local.ico    # Logo     
+        └── result.js           # Schermata risultato, anteprime e copia negli appunti     
 ```
 
 ---
