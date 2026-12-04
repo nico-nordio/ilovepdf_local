@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iLovePDF Local | Converti i tuoi PDF in locale</title>
+    <meta name="description" content="Convertitore PDF 100% locale: Word e PowerPoint fedeli e modificabili, immagini, testo, HTML, Markdown e JSON. Nessun upload.">
+    <meta name="theme-color" content="#e5322d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="iLovePDF Local">
+    <link rel="icon" type="image/svg+xml" href="images/ilovepdf-local.ico">
+
+    <!-- =========================================================================
+         USO 100% OFFLINE
+         1. Crea la cartella ./libs/ accanto a questo file e scaricaci:
+            tailwind.min.js (Play CDN), pdf.min.js + pdf.worker.min.js (PDF.js 3.11.174),
+            jszip.min.js (JSZip 3.10.1), e opzionalmente le cartelle cmaps/ e standard_fonts/ di PDF.js.
+         2. Sostituisci i tre <script src="https://..."> qui sotto con:
+              <script src="./libs/tailwind.min.js"></script>
+              <script src="./libs/pdf.min.js"></script>
+              <script src="./libs/jszip.min.js"></script>
+         3. Aggiorna LIB_CONFIG in js/config.js.
+         Il font Inter è facoltativo: offline viene usato il font di sistema.
+         ========================================================================= -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/styles.css">
+
+    <!-- Librerie esterne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <!-- Configurazione (caricata subito dopo Tailwind e PDF.js) -->
+    <script src="js/config.js"></script>
+
+    <!-- Moduli applicativi (compatibili anche via file://) -->
+    <script defer src="js/state.js"></script>
+    <script defer src="js/utils.js"></script>
+    <script defer src="js/pdf/renderer.js"></script>
+    <script defer src="js/pdf/text-analyzer.js"></script>
+    <script defer src="js/pdf/flow-analyzer.js"></script>
+    <script defer src="js/converters/docx.js"></script>
+    <script defer src="js/converters/pptx.js"></script>
+    <script defer src="js/converters/office.js"></script>
+    <script defer src="js/converters/images.js"></script>
+    <script defer src="js/converters/html.js"></script>
+    <script defer src="js/converters/text.js"></script>
+    <script defer src="js/converters/index.js"></script>
+    <script defer src="js/ui/navigation.js"></script>
+    <script defer src="js/ui/loader.js"></script>
+    <script defer src="js/ui/thumbnails.js"></script>
+    <script defer src="js/ui/result.js"></script>
+    <script defer src="js/main.js"></script>
+</head>
+<body class="min-h-screen flex flex-col text-gray-800 antialiased">
+
+    <!-- ==================== NAVBAR ==================== -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <button type="button" onclick="goHome()" class="flex items-center gap-2 group focus:outline-none" aria-label="Torna alla home">
+                <span class="flex items-center font-extrabold text-2xl tracking-tight text-gray-900">
+                    I<svg class="w-6 h-6 text-brand mx-0.5 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>PDF
+                </span>
+                <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-gray-900 text-white rounded-md">Local</span>
+            </button>
+            <div class="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full text-xs font-semibold" title="Nessun file lascia il tuo dispositivo: tutto avviene nel browser.">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>100% locale e privato</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner librerie non raggiungibili -->
+    <div id="offline-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-3 text-sm" role="alert">
+        <div class="max-w-7xl mx-auto flex items-start justify-between gap-3">
+            <p id="offline-banner-text" class="leading-relaxed"></p>
+            <button type="button" onclick="document.getElementById('offline-banner').classList.add('hidden')" class="px-3 py-1 text-xs font-bold bg-amber-100 hover:bg-amber-200 rounded-lg shrink-0">Chiudi</button>
+        </div>
+    </div>
+
+    <!-- Overlay drag & drop globale -->
+    <div id="drop-overlay" class="hidden fixed inset-0 z-50 bg-brand/10 backdrop-blur-sm flex items-center justify-center pointer-events-none">
+        <div class="bg-white rounded-3xl shadow-2xl border-2 border-dashed border-brand px-12 py-10 text-center">
+            <svg class="w-14 h-14 text-brand mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            <p class="text-xl font-extrabold text-gray-900">Rilascia qui il tuo PDF</p>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <input type="file" id="pdf-file-input" accept="application/pdf,.pdf" multiple class="hidden" onchange="handleFileSelect(event)">
+
+    <main class="flex-1 flex flex-col">
+
+        <!-- ==================== 1. HOME ==================== -->
+        <section id="view-home" class="hero-bg w-full">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+                <div class="text-center max-w-3xl mx-auto mb-10">
+                    <h1 class="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight leading-tight mb-4">
+                        Converti i tuoi PDF, <span class="text-brand">senza caricarli da nessuna parte</span>
+                    </h1>
+                    <p class="text-lg text-gray-600 leading-relaxed">
+                        Word e PowerPoint identici all'originale e modificabili, immagini, testo, HTML, Markdown e JSON.
+                        Tutto avviene nel tuo browser: veloce, gratuito e privato.
+                    </p>
+                </div>
+
+                <button type="button" onclick="openFilePicker()" class="group block w-full max-w-3xl mx-auto mb-14 bg-white border-2 border-dashed border-gray-300 hover:border-brand rounded-3xl p-8 sm:p-10 text-center shadow-sm hover:shadow-xl transition-all">
+                    <span class="inline-flex items-center gap-3 px-7 py-4 bg-brand group-hover:bg-brand-hover text-white text-lg font-bold rounded-2xl shadow-lg shadow-brand/25 transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                        Seleziona uno o più PDF
+                    </span>
+                    <span class="block text-sm text-gray-500 font-medium mt-4">oppure trascinali in qualsiasi punto della pagina (supporta anche conversione multipla)</span>
+                    <span class="flex flex-wrap justify-center gap-2 mt-5 text-xs font-semibold text-gray-600">
+                        <span class="px-3 py-1 bg-gray-100 rounded-full">🔒 Nessun upload</span>
+                        <span class="px-3 py-1 bg-gray-100 rounded-full">⚡ Elaborazione istantanea</span>
+                        <span class="px-3 py-1 bg-gray-100 rounded-full">♾️ Nessun limite</span>
+                    </span>
+                </button>
+
+                <div id="tools-grid" class="space-y-10"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. UPLOAD (strumento scelto, nessun PDF) ==================== -->
+        <section id="view-upload" class="hidden hero-bg flex-1 w-full">
+            <div class="max-w-3xl mx-auto px-4 py-14 text-center">
+                <div id="upload-tool-icon" class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4"></div>
+                <h2 id="upload-tool-title" class="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-3"></h2>
+                <p id="upload-tool-desc" class="text-lg text-gray-600 max-w-xl mx-auto mb-8"></p>
+                <button type="button" onclick="openFilePicker()" class="group w-full bg-white border-2 border-dashed border-gray-300 hover:border-brand rounded-3xl p-10 sm:p-14 shadow-sm hover:shadow-xl transition-all">
+                    <span class="inline-flex items-center gap-3 px-8 py-5 bg-brand group-hover:bg-brand-hover text-white text-xl font-bold rounded-2xl shadow-lg shadow-brand/25">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                        Seleziona file PDF
+                    </span>
+                    <span class="block text-sm text-gray-500 font-medium mt-4">oppure trascina e rilascia il file qui</span>
+                </button>
+                <button type="button" onclick="goHome()" class="mt-8 text-sm font-semibold text-gray-500 hover:text-gray-900 inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    Tutti gli strumenti
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 3. WORKSPACE ==================== -->
+        <section id="view-workspace" class="hidden flex-1 flex flex-col lg:flex-row w-full">
+            <div class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/80 mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 id="ws-filename" class="font-bold text-gray-900 truncate">documento.pdf</h3>
+                            <p id="ws-filemeta" class="text-xs text-gray-500 font-medium"></p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openFilePicker(true)" class="px-3.5 py-2 text-sm font-semibold text-brand bg-brand-light hover:bg-red-100 rounded-xl inline-flex items-center gap-1.5">
+                            <span>＋ Aggiungi PDF</span>
+                        </button>
+                        <button type="button" onclick="openFilePicker(false)" class="px-3.5 py-2 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl inline-flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            Sostituisci
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pannello singolo PDF (griglia miniature pagine) -->
+                <div id="single-pdf-panel">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <p class="text-sm text-gray-600"><strong id="sel-count" class="text-gray-900">0</strong> pagine selezionate · <span class="text-gray-400">clic per (de)selezionare, Maiusc+clic per un intervallo</span></p>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="selectAllPages(true)" class="px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg">Tutte</button>
+                            <button type="button" onclick="selectAllPages(false)" class="px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg">Nessuna</button>
+                            <button type="button" onclick="invertSelection()" class="px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg">Inverti</button>
+                        </div>
+                    </div>
+
+                    <div id="thumbnails-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+                </div>
+
+                <!-- Pannello multi-PDF (Modalità Batch salva-memoria) -->
+                <div id="batch-pdf-panel" class="hidden space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-sm text-gray-600">I file verranno elaborati <strong>uno alla volta</strong> liberando la RAM ad ogni passaggio e raccolti in un unico archivio <code>.zip</code>.</p>
+                        <button type="button" onclick="resetAll()" class="px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg shrink-0">Svuota lista</button>
+                    </div>
+                    <div id="batch-files-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <aside class="w-full lg:w-[400px] bg-white border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col shrink-0 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)]">
+                <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                    <div>
+                        <div class="flex items-center gap-3 mb-2">
+                            <div id="sidebar-tool-icon" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"></div>
+                            <h2 id="sidebar-tool-title" class="text-xl font-extrabold text-gray-900"></h2>
+                        </div>
+                        <p id="sidebar-tool-desc" class="text-xs text-gray-500 leading-relaxed"></p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Converti in</p>
+                        <div id="format-chips" class="grid grid-cols-3 gap-2"></div>
+                    </div>
+
+                    <div>
+                        <label for="opt-page-range" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Pagine</label>
+                        <input type="text" id="opt-page-range" value="tutte" placeholder="tutte oppure 1-3, 5" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-brand focus:border-brand p-3">
+                    </div>
+
+                    <div id="dynamic-options" class="space-y-4"></div>
+                    <div id="tool-info"></div>
+                    <div id="memory-warning" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed"></div>
+                </div>
+                <div class="p-5 border-t border-gray-200 bg-gray-50/80">
+                    <button type="button" id="btn-convert" onclick="startConversion()" class="w-full py-4 px-6 bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-lg font-bold rounded-2xl shadow-lg shadow-brand/25 transition-all flex items-center justify-center gap-2">
+                        <span id="btn-convert-text">Converti</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </button>
+                </div>
+            </aside>
+        </section>
+
+        <!-- ==================== 4. ELABORAZIONE ==================== -->
+        <section id="view-processing" class="hidden flex-1 flex flex-col items-center justify-center px-4 py-16 max-w-xl mx-auto w-full text-center">
+            <div class="w-20 h-20 rounded-3xl bg-white shadow-lg border border-gray-100 flex items-center justify-center mb-6">
+                <svg class="w-10 h-10 text-brand animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+            </div>
+            <h2 class="text-2xl font-extrabold text-gray-900 mb-2">Conversione in corso…</h2>
+            <p id="progress-status" class="text-sm font-medium text-gray-500 mb-6">Preparazione…</p>
+            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden mb-2">
+                <div id="progress-bar" class="bg-brand h-3 rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
+            <span id="progress-percent" class="text-xs font-bold text-gray-600 mb-8">0%</span>
+            <button type="button" onclick="requestCancel()" class="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-900 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl">Annulla</button>
+        </section>
+
+        <!-- ==================== 5. RISULTATO ==================== -->
+        <section id="view-result" class="hidden max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
+            <div class="bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-gray-200/80 text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mb-4">
+                    <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Conversione completata!</h2>
+                <p id="result-subtitle" class="text-gray-600 mb-2"></p>
+                <p id="result-note" class="hidden text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 inline-block mb-2"></p>
+                <div class="mt-6">
+                    <button type="button" id="btn-download-main" class="inline-flex items-center justify-center gap-3 px-8 py-4 bg-brand hover:bg-brand-hover text-white text-lg font-bold rounded-2xl shadow-lg shadow-brand/25 transition-all hover:-translate-y-0.5">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span id="btn-download-main-text">Scarica</span>
+                    </button>
+                </div>
+                <div class="mt-8 pt-6 border-t border-gray-100 flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" onclick="backToWorkspace()" class="px-4 py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl">↺ Converti in un altro formato</button>
+                    <button type="button" onclick="resetAll()" class="px-4 py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl">＋ Carica un altro PDF</button>
+                </div>
+            </div>
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-200/80">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+                    <h3 class="font-bold text-gray-900 text-lg">Anteprima</h3>
+                    <button type="button" id="btn-copy-text" onclick="copyPreviewText()" class="hidden px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">Copia testo</button>
+                </div>
+                <div id="result-preview-content"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-gray-200/80 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+            <p>© 2026 <strong>iLovePDF Local</strong> — i file vengono elaborati solo nel tuo browser.</p>
+            <p>PDF.js · JSZip · Zero upload</p>
+        </div>
+    </footer>
+</body>
+</html>

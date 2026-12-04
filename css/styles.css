@@ -1,0 +1,161 @@
+body {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #f6f6fb;
+    margin: 0;
+}
+
+.hero-bg {
+    background: radial-gradient(1200px 400px at 50% -120px, rgba(229, 50, 45, .14), transparent 70%);
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
+
+/* Miniature pagine (CSS puro: leggero e indipendente da Tailwind) */
+.thumb {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    background: #fff;
+    border: 2px solid #e5e7eb;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+
+.thumb:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .08);
+}
+
+.thumb-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: #f3f4f6;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.thumb-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity .25s;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+}
+
+.thumb.loaded .thumb-img {
+    opacity: 1;
+}
+
+.thumb.loaded .thumb-spinner {
+    display: none;
+}
+
+.thumb-spinner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 3px solid #e5e7eb;
+    border-top-color: #e5322d;
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+
+.thumb-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #6b7280;
+}
+
+.thumb-check {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: #fff;
+    border: 2px solid #d1d5db;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    transition: all .15s;
+}
+
+.thumb[data-selected="true"] {
+    border-color: #e5322d;
+    box-shadow: 0 0 0 3px rgba(229, 50, 45, .15);
+}
+
+.thumb[data-selected="true"] .thumb-check {
+    background: #e5322d;
+    border-color: #e5322d;
+    color: #fff;
+}
+
+.thumb[data-selected="true"] .thumb-label {
+    color: #e5322d;
+}
+
+.thumb[data-selected="false"] .thumb-frame {
+    opacity: .45;
+}
+
+/* Chip selezione formato */
+.chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 4px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    color: #374151;
+    transition: all .15s;
+    cursor: pointer;
+}
+
+.chip:hover {
+    border-color: #fca5a5;
+}
+
+.chip svg {
+    width: 20px;
+    height: 20px;
+}
+
+.chip[data-active="true"] {
+    border-color: #e5322d;
+    background: #fef2f2;
+    color: #c8231e;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
